@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int             @id @default(autoincrement())
+  nom           String
+  email         String           @unique
+  motDePasse    String
+  role          Role             @default(ETUDIANT)
+  createdAt     DateTime         @default(now())
+
+  candidatures  Candidature[]
+  offres        Offre[]          @relation("OffresCreees")
+}
+
+model Offre {
+  id          Int        @id @default(autoincrement())
+  titre       String
+  description String
+  entreprise  String
+  lieu        String
+  type        String //Stage ou Alternance
+  dateDebut   DateTime
+  dateFin     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relation avec l'utilisateur créateur (RH ou Entreprise)
+  createurId  Int
+  createur    User        @relation("OffresCreees", fields: [createurId], references: [id])
+
+  candidatures Candidature[]
+}
+
+model Candidature {
+  id          Int      @id @default(autoincrement())
+  message     String?
+  statut      String   @default("EN_ATTENTE")
+  datePoste   DateTime @default(now())
+  offre       Offre  @relation(fields: [offreId], references: [id])
+  offreId     Int
+  etudiant    User   @relation(fields: [etudiantId], references: [id])
+  etudiantId  Int
+  
+}
+
+enum Role {
+  ADMIN
+  CANDIDAT
+  ETUDIANT
+  RECRUTEUR
+}
+
+enum Statut {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+}
